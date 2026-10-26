@@ -1,4 +1,4 @@
-const READ_ONLY_PREFIXES = ["SELECT", "WITH", "EXPLAIN"];
+const READ_ONLY_PREFIXES = ["SELECT", "WITH"];
 const WRITE_PREFIXES = ["INSERT", "UPDATE", "DELETE", "MERGE"];
 const DDL_PREFIXES = [
   "CREATE",
@@ -11,23 +11,47 @@ const DDL_PREFIXES = [
   "REVOKE",
 ];
 
+/**
+ * Replaces comments with a space and string literal contents with nothing, so keyword
+ * checks don't match text inside them. Oracle q'[...]' literals are not handled.
+ */
+export function stripCommentsAndStrings(sql: string): string {
+  return sql.replace(/--[^\n]*|\/\*[\s\S]*?\*\/|'(?:[^']|'')*'/g, (match) =>
+    match.startsWith("'") ? "''" : " "
+  );
+}
+
 function getFirstKeyword(sql: string): string {
-  return sql.trimStart().split(/\s+/)[0].toUpperCase();
+  const match = stripCommentsAndStrings(sql).trimStart().match(/^[A-Za-z]+/);
+  return match ? match[0].toUpperCase() : "";
 }
 
 export function isReadOnlySQL(sql: string): boolean {
-  const keyword = getFirstKeyword(sql);
-  return READ_ONLY_PREFIXES.includes(keyword);
+  return checkReadOnlySQL(sql) === null;
+}
+
+/** Returns null if the statement is an accepted read-only query, otherwise the reason it was rejected. */
+export function checkReadOnlySQL(sql: string): string | null {
+  if (!READ_ONLY_PREFIXES.includes(getFirstKeyword(sql))) {
+    return "Only SELECT/WITH queries are allowed here.";
+  }
+  const code = stripCommentsAndStrings(sql);
+  // WITH FUNCTION/PROCEDURE (12c+) can run PL/SQL, including autonomous transactions that write.
+  if (/^\s*WITH\s+(FUNCTION|PROCEDURE)\b/i.test(code)) {
+    return "WITH FUNCTION/PROCEDURE blocks are not allowed in read-only queries.";
+  }
+  if (/\bFOR\s+UPDATE\b/i.test(code)) {
+    return "SELECT ... FOR UPDATE locks rows and is not allowed in read-only queries.";
+  }
+  return null;
 }
 
 export function isWriteSQL(sql: string): boolean {
-  const keyword = getFirstKeyword(sql);
-  return WRITE_PREFIXES.includes(keyword);
+  return WRITE_PREFIXES.includes(getFirstKeyword(sql));
 }
 
 export function isDDL(sql: string): boolean {
-  const keyword = getFirstKeyword(sql);
-  return DDL_PREFIXES.includes(keyword);
+  return DDL_PREFIXES.includes(getFirstKeyword(sql));
 }
 
 export function classifySQL(sql: string): "read" | "write" | "ddl" | "unknown" {

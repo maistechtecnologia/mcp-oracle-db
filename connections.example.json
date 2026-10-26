@@ -1,0 +1,18 @@
+{
+  "connections": {
+    "hml": {
+      "user": "APP",
+      "passwordEnv": "ORACLE_HML_PASSWORD",
+      "connectionString": "hml-db.example.com:1521/APP",
+      "mode": "readwrite",
+      "description": "Homologation"
+    },
+    "prod": {
+      "user": "APP_RO",
+      "passwordEnv": "ORACLE_PROD_PASSWORD",
+      "connectionString": "prod-db.example.com:1521/APP",
+      "mode": "readonly",
+      "description": "Production - read only"
+    }
+  }
+}

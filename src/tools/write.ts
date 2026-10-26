@@ -1,69 +1,57 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { getConnection } from "../connection.js";
+import { withConnection } from "../connection.js";
 import { isWriteSQL, isDDL } from "../utils/sql-guard.js";
 import { OracleConfig } from "../utils/config.js";
+import { bindsParam, connectionParam, errorResult, jsonResult, resolveConnection, safe } from "./helpers.js";
+import { trimTrailingSemicolon } from "./query.js";
 
-function readOnlyError(): { content: { type: "text"; text: string }[]; isError: true } {
-  return {
-    content: [{ type: "text" as const, text: "Error: Write operations are disabled. Set ORACLE_MODE=readwrite to enable." }],
-    isError: true,
-  };
-}
-
+/** Registers write tools, restricted to connections configured with mode "readwrite". Registers nothing if there are none. */
 export function registerWriteTools(server: McpServer, config: OracleConfig): void {
+  const writable = config.connections.filter((c) => c.mode === "readwrite");
+  if (writable.length === 0) return;
+
   server.registerTool("execute", {
     title: "Execute DML",
-    description: "Execute INSERT, UPDATE, DELETE, or MERGE statement. Requires ORACLE_MODE=readwrite. Auto-commits on success.",
+    description: "Execute an INSERT, UPDATE, DELETE, or MERGE statement. Only available on readwrite connections. Auto-commits on success.",
     inputSchema: z.object({
+      connection: connectionParam(writable),
       sql: z.string().describe("DML SQL statement (INSERT, UPDATE, DELETE, MERGE)"),
-      binds: z.record(z.union([z.string(), z.number()])).optional().describe("Bind variables as key-value pairs"),
+      binds: bindsParam,
     }),
-  }, async ({ sql, binds }) => {
-    if (config.mode !== "readwrite") return readOnlyError();
-
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
+  }, safe(async ({ connection, sql, binds }) => {
+    const conn = resolveConnection(connection, writable);
     if (!isWriteSQL(sql)) {
-      return {
-        content: [{ type: "text" as const, text: "Error: Only INSERT, UPDATE, DELETE, MERGE statements are allowed. Use 'query' for SELECT or 'ddl' for DDL." }],
-        isError: true,
-      };
+      return errorResult("Only INSERT, UPDATE, DELETE, MERGE statements are allowed. Use 'query' for SELECT or 'ddl' for DDL.");
     }
 
-    const conn = await getConnection();
-    try {
-      const result = await conn.execute(sql, binds || {}, { autoCommit: true });
-      return {
-        content: [{ type: "text" as const, text: JSON.stringify({ rowsAffected: result.rowsAffected }, null, 2) }],
-      };
-    } finally {
-      await conn.close();
-    }
-  });
+    return withConnection(conn.name, async (db) => {
+      const result = await db.execute(trimTrailingSemicolon(sql), binds ?? {}, { autoCommit: true });
+      return jsonResult(conn.name, { rowsAffected: result.rowsAffected });
+    });
+  }));
 
   server.registerTool("ddl", {
     title: "Execute DDL",
-    description: "Execute DDL statements (CREATE, ALTER, DROP, TRUNCATE, etc). Requires ORACLE_MODE=readwrite.",
+    description: "Execute a DDL statement (CREATE, ALTER, DROP, TRUNCATE, RENAME, COMMENT, GRANT, REVOKE). Only available on readwrite connections. DDL commits implicitly.",
     inputSchema: z.object({
+      connection: connectionParam(writable),
       sql: z.string().describe("DDL SQL statement"),
     }),
-  }, async ({ sql }) => {
-    if (config.mode !== "readwrite") return readOnlyError();
-
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
+  }, safe(async ({ connection, sql }) => {
+    const conn = resolveConnection(connection, writable);
     if (!isDDL(sql)) {
-      return {
-        content: [{ type: "text" as const, text: "Error: Only DDL statements (CREATE, ALTER, DROP, TRUNCATE, RENAME, GRANT, REVOKE) are allowed." }],
-        isError: true,
-      };
+      return errorResult("Only DDL statements (CREATE, ALTER, DROP, TRUNCATE, RENAME, COMMENT, GRANT, REVOKE) are allowed.");
     }
 
-    const conn = await getConnection();
-    try {
-      await conn.execute(sql);
-      return {
-        content: [{ type: "text" as const, text: `DDL executed successfully: ${sql.trimStart().split(/\s+/).slice(0, 3).join(" ")}...` }],
-      };
-    } finally {
-      await conn.close();
-    }
-  });
+    return withConnection(conn.name, async (db) => {
+      await db.execute(sql);
+      return jsonResult(conn.name, {
+        status: "success",
+        statement: `${sql.trimStart().split(/\s+/).slice(0, 3).join(" ")}...`,
+      });
+    });
+  }));
 }
