@@ -12,7 +12,7 @@ Chat with your Oracle databases inside IntelliJ IDEA, DataGrip, and other JetBra
 ## Requirements
 
 - JetBrains IDE 2026.2 or newer
-- Node.js 18+ on the machine (the plugin starts `npx -y mcp-oracle-db`)
+- Node.js 18+ on the machine (the plugin starts `npx -y mcp-oracle-db@^1.1.0`)
 - An [Anthropic API key](https://console.anthropic.com/) — usage is billed to that key
 
 > Query results are sent to the Claude API as part of the conversation. Make sure that is acceptable for the data in the databases you connect.
@@ -31,7 +31,7 @@ Chat with your Oracle databases inside IntelliJ IDEA, DataGrip, and other JetBra
 |---|---|---|
 | Model | `claude-opus-5-5` | Also `claude-sonnet-5-5` / `claude-haiku-5-5` for lower cost |
 | Effort | `medium` | Higher reasons more, costs more |
-| Command | `npx -y mcp-oracle-db` | Use `node /path/to/mcp-oracle-db/dist/index.js` for a local build |
+| Command | `npx -y mcp-oracle-db@^1.1.0` | Use `node /path/to/mcp-oracle-db/dist/index.js` for a local build |
 | Max rows per query | `200` | Passed to the server as `ORACLE_MAX_ROWS` |
 
 ## How it works

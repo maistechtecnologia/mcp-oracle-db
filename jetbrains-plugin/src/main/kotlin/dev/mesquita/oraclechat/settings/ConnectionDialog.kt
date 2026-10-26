@@ -1,6 +1,8 @@
 package dev.mesquita.oraclechat.settings
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.ui.ComboBox
 import com.intellij.openapi.ui.DialogWrapper
@@ -20,8 +22,9 @@ class ConnectionDialog(private val original: ConnectionRow?, private val takenNa
     private val nameField = JBTextField(original?.name.orEmpty())
     private val userField = JBTextField(original?.user.orEmpty())
     private val passwordField = JBPasswordField().apply {
-        emptyText.text = if (original?.originalName != null) "Unchanged" else ""
+        original?.password?.let { text = it }
     }
+    @Volatile private var storedPasswordMissing = false
     private val connectionStringField = JBTextField(original?.connectionString.orEmpty()).apply {
         emptyText.text = "host:1521/service or TNS alias"
     }
@@ -35,6 +38,25 @@ class ConnectionDialog(private val original: ConnectionRow?, private val takenNa
     init {
         title = if (original == null) "Add Oracle Connection" else "Edit Oracle Connection"
         init()
+        loadStoredPassword()
+    }
+
+    /** Shows the saved password (masked) so it is visible that it was stored; PasswordSafe is read off the EDT. */
+    private fun loadStoredPassword() {
+        val savedName = original?.originalName ?: return
+        if (original.password != null) return
+        passwordField.emptyText.text = "Loading..."
+        ApplicationManager.getApplication().executeOnPooledThread {
+            val stored = OracleChatSecrets.connectionPassword(savedName)
+            ApplicationManager.getApplication().invokeLater({
+                if (stored.isNullOrEmpty()) {
+                    storedPasswordMissing = true
+                    passwordField.emptyText.text = "No password saved - enter it"
+                } else if (passwordField.password.isEmpty()) {
+                    passwordField.text = stored
+                }
+            }, ModalityState.any())
+        }
     }
 
     override fun createCenterPanel(): JComponent = panel {
@@ -56,7 +78,8 @@ class ConnectionDialog(private val original: ConnectionRow?, private val takenNa
             name in takenNames -> ValidationInfo("A connection with this name already exists", nameField)
             userField.text.isBlank() -> ValidationInfo("User is required", userField)
             connectionStringField.text.isBlank() -> ValidationInfo("Connection string is required", connectionStringField)
-            original?.originalName == null && passwordField.password.isEmpty() -> ValidationInfo("Password is required", passwordField)
+            (original?.originalName == null || storedPasswordMissing) && passwordField.password.isEmpty() ->
+                ValidationInfo("Password is required", passwordField)
             else -> null
         }
     }

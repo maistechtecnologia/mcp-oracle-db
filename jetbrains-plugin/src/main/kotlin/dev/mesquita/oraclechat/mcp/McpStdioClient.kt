@@ -33,6 +33,9 @@ class McpStdioClient(commandLine: GeneralCommandLine) : AutoCloseable {
     var instructions: String? = null
         private set
 
+    var serverVersion: String? = null
+        private set
+
     val isAlive: Boolean get() = process.isAlive
 
     init {
@@ -59,6 +62,7 @@ class McpStdioClient(commandLine: GeneralCommandLine) : AutoCloseable {
             Duration.ofMinutes(2),
         )
         instructions = result.path("instructions").takeIf { it.isTextual }?.asText()
+        serverVersion = result.path("serverInfo").path("version").takeIf { it.isTextual }?.asText()
         send(mapOf("jsonrpc" to "2.0", "method" to "notifications/initialized"))
     }
 

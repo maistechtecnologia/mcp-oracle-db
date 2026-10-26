@@ -73,12 +73,30 @@ object McpServerLauncher {
         }
         try {
             client.initialize()
+            if (!isSupportedVersion(client.serverVersion)) throw McpException(outdatedMessage(spec, client.serverVersion))
         } catch (e: Exception) {
             client.close()
+            // mcp-oracle-db 1.0.x exits at startup because it only reads ORACLE_USER/ORACLE_PASSWORD.
+            if (e.message.orEmpty().contains("Missing required environment variables")) throw McpException(outdatedMessage(spec, "1.0.x"))
             throw e
         }
         return client
     }
+
+    /** True for 1.1.0 and newer, which read ORACLE_CONFIG (multiple connections). */
+    fun isSupportedVersion(version: String?): Boolean {
+        val parts = version?.substringBefore('-')?.split('.')?.map { it.toIntOrNull() ?: return false } ?: return false
+        val (major, minor) = (parts + listOf(0, 0)).take(2)
+        return major > MIN_MAJOR || (major == MIN_MAJOR && minor >= MIN_MINOR)
+    }
+
+    private fun outdatedMessage(spec: ServerSpec, version: String?) =
+        "The server started by '${spec.command.joinToString(" ")}' is mcp-oracle-db ${version ?: "(unknown version)"}, " +
+            "but Oracle Chat needs $MIN_MAJOR.$MIN_MINOR.0 or newer. Set Settings | Tools | Oracle Chat | Command to " +
+            "'${OracleChatSettings.DEFAULT_SERVER_COMMAND}', or to 'node /path/to/mcp-oracle-db/dist/index.js' for a local build."
+
+    private const val MIN_MAJOR = 1
+    private const val MIN_MINOR = 1
 
     private fun ConnectionEntry.toSpec(password: String) = ConnectionSpec(
         name = name.orEmpty(),

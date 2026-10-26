@@ -42,7 +42,7 @@ class OracleChatSettings : SimplePersistentStateComponent<OracleChatSettings.Set
     companion object {
         const val DEFAULT_MODEL = "claude-opus-5-5"
         const val DEFAULT_EFFORT = "medium"
-        const val DEFAULT_SERVER_COMMAND = "npx -y mcp-oracle-db"
+        const val DEFAULT_SERVER_COMMAND = "npx -y mcp-oracle-db@^1.1.0"
         const val DEFAULT_MAX_ROWS = 200
 
         val MODELS = listOf("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5")
