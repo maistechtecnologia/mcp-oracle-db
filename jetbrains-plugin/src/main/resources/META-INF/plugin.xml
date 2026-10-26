@@ -1,0 +1,36 @@
+<idea-plugin>
+    <id>dev.mesquita.oraclechat</id>
+    <name>Oracle Chat (MCP)</name>
+    <vendor url="https://github.com/mesquitadev/mcp-oracle-db">Paulo Mesquita</vendor>
+
+    <description><![CDATA[
+    Chat with your Oracle databases from IntelliJ IDEA, DataGrip and other JetBrains IDEs, powered by Claude.
+    <ul>
+      <li>Ask questions in natural language; the assistant explores schemas and runs queries for you</li>
+      <li>Several connections side by side (e.g. homologation and production), each read-only or read-write</li>
+      <li>Every write statement is shown for approval before it runs</li>
+      <li>Insert generated SQL into the editor with one click; ask about selected SQL from the editor menu</li>
+      <li>Passwords and API key kept in the IDE password safe</li>
+    </ul>
+    Uses the <a href="https://www.npmjs.com/package/mcp-oracle-db">mcp-oracle-db</a> MCP server (requires Node.js 18+)
+    and your own Anthropic API key.
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <toolWindow id="Oracle Chat" anchor="right" icon="/icons/oracleChat.svg"
+                    factoryClass="dev.mesquita.oraclechat.ui.OracleChatToolWindowFactory"/>
+        <applicationConfigurable parentId="tools" id="dev.mesquita.oraclechat.settings" displayName="Oracle Chat"
+                                 instance="dev.mesquita.oraclechat.settings.OracleChatConfigurable"/>
+        <notificationGroup id="Oracle Chat" displayType="BALLOON"/>
+    </extensions>
+
+    <actions>
+        <action id="OracleChat.AskAboutSelection" class="dev.mesquita.oraclechat.ui.AskAboutSelectionAction"
+                text="Ask Oracle Chat" description="Send the selected SQL to Oracle Chat"
+                icon="/icons/oracleChat.svg">
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+        </action>
+    </actions>
+</idea-plugin>

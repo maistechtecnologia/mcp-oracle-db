@@ -205,6 +205,10 @@ Same `command` / `args` / `env` as above, in each client's MCP settings.
 - **Bind variables** — values are passed separately from SQL
 - **No credentials in config files** — use `passwordEnv`
 
+## JetBrains plugin
+
+[`jetbrains-plugin/`](jetbrains-plugin/README.md) contains **Oracle Chat**, a plugin for IntelliJ IDEA, DataGrip and other JetBrains IDEs: a chat tool window backed by Claude that uses this server to query your databases, with write confirmation and one-click SQL insertion into the editor.
+
 ## Development
 
 ```bash
