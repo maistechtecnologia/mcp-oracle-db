@@ -4,7 +4,7 @@ An [MCP](https://modelcontextprotocol.io) (Model Context Protocol) server for **
 
 Lets AI assistants explore your database schema, run queries, write data, and monitor sessions — all through natural language.
 
-Works with Claude Desktop, Claude Code, Cursor, Windsurf, and any MCP-compatible client.
+Works with Codex, Claude Code, Claude Desktop, Cursor, VS Code/Copilot, Gemini CLI, Windsurf, and JetBrains AI Assistant.
 
 ## Features
 
@@ -19,7 +19,7 @@ Works with Claude Desktop, Claude Code, Cursor, Windsurf, and any MCP-compatible
 ## Quick Start
 
 ```bash
-npx mcp-oracle-db
+npx --yes mcp-oracle-db@1.1.0
 ```
 
 Or install globally:
@@ -58,51 +58,12 @@ ORACLE_TNS_ADMIN=/path/to/wallet
 ORACLE_WALLET_LOCATION=/path/to/wallet
 ```
 
-## Setup
+## Setup by AI client
 
-### Claude Desktop
-
-Add to `claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "oracle": {
-      "command": "npx",
-      "args": ["-y", "mcp-oracle-db"],
-      "env": {
-        "ORACLE_USER": "your_user",
-        "ORACLE_PASSWORD": "your_password",
-        "ORACLE_CONNECTION_STRING": "your_host:1521/your_service"
-      }
-    }
-  }
-}
-```
-
-### Claude Code
-
-Add to `.claude/settings.json`:
-
-```json
-{
-  "mcpServers": {
-    "oracle": {
-      "command": "npx",
-      "args": ["-y", "mcp-oracle-db"],
-      "env": {
-        "ORACLE_USER": "your_user",
-        "ORACLE_PASSWORD": "your_password",
-        "ORACLE_CONNECTION_STRING": "your_host:1521/your_service"
-      }
-    }
-  }
-}
-```
-
-### Cursor / Windsurf
-
-Same format as Claude Code — add to your MCP settings with the env vars above.
+See [the client setup guide](docs/clients.md) for examples for Codex, Claude
+Code, Claude Desktop, Cursor, VS Code/Copilot, Gemini CLI, Windsurf, and
+JetBrains AI Assistant. Start in read-only mode and keep credentials
+outside the repository.
 
 ## Tools
 
