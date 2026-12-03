@@ -56,6 +56,48 @@ the running Codex process; it does not load your shell profile or private
 env file. If a GUI launch does not inherit those variables, use the local
 Node template. Set only the variables needed for your authentication mode.
 
+## Multiple Oracle databases on Windows
+
+Use the published `mcp-oracle-db@1.1.0` or a local build that supports
+`ORACLE_CONFIG`. The single-connection build from GitHub main (version 1.0.0)
+does not support this option.
+
+1. Copy [the two-connection sample](examples/oracle-connections.multiple.json)
+   to `C:/Private/oracle-connections.json`, outside the repository and any
+   shared folder. Restrict access to your Windows user. Replace the example
+   users, passwords and addresses. The names `relatorios` and `operacoes`
+   are aliases you can change. Use Oracle accounts with read-only grants.
+2. Choose one of the client configurations below. Adjust its
+   `ORACLE_CONFIG` path if you saved the file elsewhere. Replace the old
+   Oracle entry instead of configuring a second one. Remove
+   `ORACLE_USER`, `ORACLE_PASSWORD` and `ORACLE_CONNECTION_STRING` from
+   the environment passed to this entry unless you deliberately want an
+   additional single-database connection.
+3. Reopen the client. Ask it to run `list_connections`, then use `query`
+   with `SELECT 1 AS MCP_OK FROM DUAL` for each alias separately. With more
+   than one database, the client must supply the `connection` field when
+   calling `query`.
+
+| Client | Windows template |
+|---|---|
+| Codex | [TOML](examples/codex-windows-multiple.toml) for project `.codex/config.toml` or the user config. |
+| VS Code / GitHub Copilot | [JSON with `servers`](examples/vscode-windows-multiple.json). |
+| Claude Code, Claude Desktop, Cursor, Gemini CLI, Windsurf, JetBrains AI Assistant | [JSON with `mcpServers`](examples/desktop-windows-multiple.json); use the client paths in the setup table above. |
+
+The templates use `cmd.exe` and `npx.cmd`; install Node.js and make sure
+`npx.cmd` is on the client's PATH. For a local build, keep the launcher in
+the client setup table and put `ORACLE_CONFIG` in the private env file
+instead. Point both the app and the launcher at files on the same machine.
+
+**Passwords:** The sample uses `password` because it works without setting
+any password environment variables. This stores the password as plaintext.
+Do not commit, sync or share the completed file. If you prefer to keep
+passwords out of the JSON, replace each `password` field with
+`passwordEnv` containing the name of that database's password variable.
+Set those variables in the client environment and, for Codex, add their
+names to `env_vars`. Use either `password` or `passwordEnv` per database,
+not both.
+
 ## 3. Verify the connection
 
 - Check that the server is listed: `codex mcp list`, `claude mcp list` or

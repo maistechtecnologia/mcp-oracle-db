@@ -65,6 +65,8 @@ Code, Claude Desktop, Cursor, VS Code/Copilot, Gemini CLI, Windsurf, and
 JetBrains AI Assistant. Start in read-only mode and keep credentials
 outside the repository.
 
+Using multiple databases on Windows? See the [two-connection example](docs/clients.md#multiple-oracle-databases-on-windows).
+
 ## Tools
 
 ### Exploration

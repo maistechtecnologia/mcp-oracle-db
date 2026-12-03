@@ -1,0 +1,16 @@
+{
+  "connections": {
+    "relatorios": {
+      "user": "REPORTS_RO",
+      "password": "REPLACE_WITH_YOUR_PASSWORD",
+      "connectionString": "relatorios.example.invalid:1521/REPORTS",
+      "mode": "readonly"
+    },
+    "operacoes": {
+      "user": "OPERATIONS_RO",
+      "password": "REPLACE_WITH_YOUR_PASSWORD",
+      "connectionString": "operacoes.example.invalid:1521/OPERATIONS",
+      "mode": "readonly"
+    }
+  }
+}
