@@ -1,0 +1,12 @@
+{
+  "servers": {
+    "oracle": {
+      "type": "stdio",
+      "command": "/ABSOLUTE/PATH/TO/NODE",
+      "args": [
+        "--env-file=/ABSOLUTE/PATH/TO/oracle.env",
+        "/ABSOLUTE/PATH/TO/mcp-oracle-db/dist/index.js"
+      ]
+    }
+  }
+}

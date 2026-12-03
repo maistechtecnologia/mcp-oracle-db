@@ -1,0 +1,7 @@
+# Merge this block into your Codex config. Replace all /ABSOLUTE/PATH placeholders.
+[mcp_servers.oracle]
+command = "/ABSOLUTE/PATH/TO/NODE"
+args = [
+  "--env-file=/ABSOLUTE/PATH/TO/oracle.env",
+  "/ABSOLUTE/PATH/TO/mcp-oracle-db/dist/index.js",
+]

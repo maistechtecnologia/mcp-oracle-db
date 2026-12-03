@@ -1,0 +1,16 @@
+# Use only after the pinned version is available. Launch Codex with the database variables set.
+[mcp_servers.oracle]
+command = "npx"
+args = ["--yes", "mcp-oracle-db@1.1.0"]
+env_vars = [
+  "ORACLE_USER",
+  "ORACLE_PASSWORD",
+  "ORACLE_CONNECTION_STRING",
+  "ORACLE_MODE",
+  "ORACLE_CONNECTION_NAME",
+  "ORACLE_TNS_ADMIN",
+  "ORACLE_WALLET_LOCATION",
+  "ORACLE_CONFIG",
+  "ORACLE_MAX_ROWS",
+  "ORACLE_QUERY_TIMEOUT",
+]
