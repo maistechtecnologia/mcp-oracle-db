@@ -1,7 +1,7 @@
 # Replace the ORACLE_CONFIG path with your private connections JSON.
 [mcp_servers.oracle]
 command = "cmd.exe"
-args = ["/d", "/c", "npx.cmd", "--yes", "mcp-oracle-db@1.1.0"]
+args = ["/d", "/c", "npx.cmd", "--yes", "mcp-oracle-db@1.1.1"]
 startup_timeout_sec = 60
 
 [mcp_servers.oracle.env]
