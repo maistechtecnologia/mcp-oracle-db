@@ -1,40 +1,82 @@
 import oracledb from "oracledb";
-import { OracleConfig } from "./utils/config.js";
+import { ConnectionConfig, OracleConfig } from "./utils/config.js";
 
-let pool: oracledb.Pool | null = null;
+// Return LOBs as plain values instead of Lob streams (which don't serialize to JSON),
+// and high-precision NUMBERs as strings so they don't lose precision as JS numbers.
+oracledb.fetchTypeHandler = (metadata) => {
+  switch (metadata.dbType) {
+    case oracledb.DB_TYPE_CLOB:
+    case oracledb.DB_TYPE_NCLOB:
+      return { type: oracledb.STRING };
+    case oracledb.DB_TYPE_BLOB:
+      return { type: oracledb.BUFFER };
+    case oracledb.DB_TYPE_NUMBER:
+      if ((metadata.precision ?? 0) > 15) return { type: oracledb.STRING };
+      return undefined;
+    default:
+      return undefined;
+  }
+};
 
-export async function initPool(config: OracleConfig): Promise<void> {
-  const poolAttrs: oracledb.PoolAttributes = {
-    user: config.user,
-    password: config.password,
-    connectString: config.connectionString,
-    poolMin: 1,
-    poolMax: 5,
+const pools = new Map<string, Promise<oracledb.Pool>>();
+let currentConfig: OracleConfig | null = null;
+
+export function initConnections(config: OracleConfig): void {
+  currentConfig = config;
+}
+
+export function getConnectionConfig(name: string): ConnectionConfig {
+  const conn = currentConfig?.connections.find((c) => c.name === name);
+  if (!conn) throw new Error(`Unknown connection "${name}"`);
+  return conn;
+}
+
+function createPool(conn: ConnectionConfig): Promise<oracledb.Pool> {
+  const attrs: oracledb.PoolAttributes & { configDir?: string; walletLocation?: string } = {
+    user: conn.user,
+    password: conn.password,
+    connectString: conn.connectionString,
+    poolMin: 0,
+    poolMax: 4,
     poolIncrement: 1,
+    poolAlias: conn.name,
   };
-
-  if (config.tnsAdmin) {
-    (poolAttrs as any).configDir = config.tnsAdmin;
-  }
-
-  if (config.walletLocation) {
-    (poolAttrs as any).walletLocation = config.walletLocation;
-  }
-
-  pool = await oracledb.createPool(poolAttrs);
-  console.error(`Oracle connection pool created (mode: ${config.mode})`);
+  if (conn.tnsAdmin) attrs.configDir = conn.tnsAdmin;
+  if (conn.walletLocation) attrs.walletLocation = conn.walletLocation;
+  return oracledb.createPool(attrs);
 }
 
-export async function getConnection(): Promise<oracledb.Connection> {
+async function getPool(name: string): Promise<oracledb.Pool> {
+  let pool = pools.get(name);
   if (!pool) {
-    throw new Error("Connection pool not initialized");
+    const conn = getConnectionConfig(name);
+    pool = createPool(conn);
+    pools.set(name, pool);
+    // Drop failed pools so the next call retries (e.g. the DB was temporarily down).
+    pool.then(
+      () => console.error(`mcp-oracle-db: pool "${name}" created (mode: ${conn.mode})`),
+      () => pools.delete(name)
+    );
   }
-  return pool.getConnection();
+  return pool;
 }
 
-export async function closePool(): Promise<void> {
-  if (pool) {
-    await pool.close(0);
-    pool = null;
+export async function withConnection<T>(
+  name: string,
+  fn: (conn: oracledb.Connection) => Promise<T>
+): Promise<T> {
+  const conn = await (await getPool(name)).getConnection();
+  if (currentConfig) conn.callTimeout = currentConfig.queryTimeoutMs;
+  try {
+    return await fn(conn);
+  } finally {
+    // Releasing to the pool rolls back anything left uncommitted.
+    await conn.close();
   }
+}
+
+export async function closeAllPools(): Promise<void> {
+  const entries = [...pools.values()];
+  pools.clear();
+  await Promise.allSettled(entries.map(async (p) => (await p).close(0)));
 }
