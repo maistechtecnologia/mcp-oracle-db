@@ -20,7 +20,7 @@ Works with Codex, Claude Code, Claude Desktop, Cursor, VS Code/Copilot, Gemini C
 ## Quick Start
 
 ```bash
-npx --yes mcp-oracle-db@1.1.0
+npx --yes mcp-oracle-db@1.1.1
 ```
 
 ## Configuration

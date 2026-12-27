@@ -7,7 +7,7 @@
         "/c",
         "npx.cmd",
         "--yes",
-        "mcp-oracle-db@1.1.0"
+        "mcp-oracle-db@1.1.1"
       ],
       "env": {
         "ORACLE_CONFIG": "C:/Private/oracle-connections.json"
