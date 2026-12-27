@@ -4,7 +4,7 @@ An [MCP](https://modelcontextprotocol.io) (Model Context Protocol) server for **
 
 Lets AI assistants explore your database schema, run queries, write data, compare environments, and monitor sessions — all through natural language.
 
-Works with Claude Desktop, Claude Code, Cursor, Windsurf, JetBrains AI Assistant, and any MCP-compatible client.
+Works with Codex, Claude Code, Claude Desktop, Cursor, VS Code/Copilot, Gemini CLI, Windsurf, and JetBrains AI Assistant.
 
 ## Features
 
@@ -20,7 +20,7 @@ Works with Claude Desktop, Claude Code, Cursor, Windsurf, JetBrains AI Assistant
 ## Quick Start
 
 ```bash
-npx mcp-oracle-db
+npx --yes mcp-oracle-db@1.1.0
 ```
 
 ## Configuration
@@ -154,6 +154,17 @@ Add to `claude_desktop_config.json`:
 ### Cursor / Windsurf / JetBrains AI Assistant
 
 Same `command` / `args` / `env` as above, in each client's MCP settings.
+
+### Other clients
+
+Copyable, secret-free examples live in [`docs/examples/`](docs/examples):
+
+- Codex: [npm](docs/examples/codex-npm.toml), [local build](docs/examples/codex-local.toml), [two databases on Windows](docs/examples/codex-windows-multiple.toml)
+- VS Code / Copilot: [single database](docs/examples/vscode-mcp.json), [two databases on Windows](docs/examples/vscode-windows-multiple.json)
+- Gemini CLI: [settings](docs/examples/gemini-settings.json)
+- Desktop clients: [single database](docs/examples/desktop-clients.json), [two databases on Windows](docs/examples/desktop-windows-multiple.json)
+
+Start with a read-only database account.
 
 ## Tools
 
