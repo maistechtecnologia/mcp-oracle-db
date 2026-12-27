@@ -56,21 +56,24 @@ export function safe<A>(handler: (args: A) => Promise<ToolResult>): (args: A) =>
   };
 }
 
-/** Zod schema for the `connection` argument: optional when only one connection is available. */
-export function connectionParam(connections: ConnectionConfig[]): z.ZodType<string | undefined> {
+/**
+ * Zod schema for the `connection` argument: optional only when a single connection is configured.
+ * Tools limited to some connections pass all of them as `configured`, so none is ever picked implicitly.
+ */
+export function connectionParam(connections: ConnectionConfig[], configured = connections): z.ZodType<string | undefined> {
   const names = connections.map((c) => c.name) as [string, ...string[]];
   const summary = connections
     .map((c) => `"${c.name}" (${c.mode}${c.description ? `, ${c.description}` : ""})`)
     .join(", ");
   const schema = z.enum(names);
-  return connections.length === 1
+  return configured.length === 1
     ? schema.optional().describe(`Connection to use. Available: ${summary}. Defaults to "${names[0]}".`)
     : schema.describe(`Connection to use (required). Available: ${summary}.`);
 }
 
-export function resolveConnection(requested: string | undefined, connections: ConnectionConfig[]): ConnectionConfig {
+export function resolveConnection(requested: string | undefined, connections: ConnectionConfig[], configured = connections): ConnectionConfig {
   if (requested === undefined) {
-    if (connections.length === 1) return connections[0];
+    if (configured.length === 1) return connections[0];
     throw new ToolError(`Multiple connections are configured; specify "connection" as one of: ${connections.map((c) => c.name).join(", ")}`);
   }
   const conn = connections.find((c) => c.name === requested);

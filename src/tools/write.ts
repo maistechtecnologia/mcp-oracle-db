@@ -15,13 +15,13 @@ export function registerWriteTools(server: McpServer, config: OracleConfig): voi
     title: "Execute DML",
     description: "Execute an INSERT, UPDATE, DELETE, or MERGE statement. Only available on readwrite connections. Auto-commits on success.",
     inputSchema: z.object({
-      connection: connectionParam(writable),
+      connection: connectionParam(writable, config.connections),
       sql: z.string().describe("DML SQL statement (INSERT, UPDATE, DELETE, MERGE)"),
       binds: bindsParam,
     }),
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
   }, safe(async ({ connection, sql, binds }) => {
-    const conn = resolveConnection(connection, writable);
+    const conn = resolveConnection(connection, writable, config.connections);
     if (!isWriteSQL(sql)) {
       return errorResult("Only INSERT, UPDATE, DELETE, MERGE statements are allowed. Use 'query' for SELECT or 'ddl' for DDL.");
     }
@@ -36,12 +36,12 @@ export function registerWriteTools(server: McpServer, config: OracleConfig): voi
     title: "Execute DDL",
     description: "Execute a DDL statement (CREATE, ALTER, DROP, TRUNCATE, RENAME, COMMENT, GRANT, REVOKE). Only available on readwrite connections. DDL commits implicitly.",
     inputSchema: z.object({
-      connection: connectionParam(writable),
+      connection: connectionParam(writable, config.connections),
       sql: z.string().describe("DDL SQL statement"),
     }),
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
   }, safe(async ({ connection, sql }) => {
-    const conn = resolveConnection(connection, writable);
+    const conn = resolveConnection(connection, writable, config.connections);
     if (!isDDL(sql)) {
       return errorResult("Only DDL statements (CREATE, ALTER, DROP, TRUNCATE, RENAME, COMMENT, GRANT, REVOKE) are allowed.");
     }
